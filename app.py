@@ -686,6 +686,13 @@ with tab_form:
     if not st.session_state.is_phase2_enabled:
         st.info("🔒 **Tahap 2 Terkunci:** Selesaikan Tahap 1 dan klik tombol *'Selesai Upload'* untuk membuka formulir ini.")
     else:
+        tahap2_frozen = not st.session_state.is_phase1_completed
+        if tahap2_frozen:
+            st.info(
+                "🔒 **Tahap 2 masih dibekukan.** "
+                "Selesaikan Tahap 1 (buat folder upload dan klik *'Selesai Upload'*) "
+                "untuk mengaktifkan formulir ini."
+            )
         col_p1, col_p2 = st.columns(2)
 
         with col_p1:
@@ -693,6 +700,7 @@ with tab_form:
                 "Nama Pilot *",
                 value=st.session_state.pilot_name,
                 placeholder="Nama Lengkap Pilot (RPIC)",
+                disabled=tahap2_frozen,
                 key="input_pilot_name"
             )
             if val_pilot is not None:
@@ -708,6 +716,7 @@ with tab_form:
                 "Model Drone *",
                 options=DRONE_OPTIONS,
                 index=drone_idx,
+                disabled=tahap2_frozen,
                 key="select_drone_model"
             )
             st.session_state.drone_model = val_drone
@@ -717,6 +726,7 @@ with tab_form:
                 "Ketik Model Drone Kustom *",
                 value=st.session_state.custom_drone,
                 placeholder="Contoh: Custom FPV Quad",
+                disabled=tahap2_frozen,
                 key="input_custom_drone"
             )
             st.session_state.custom_drone = val_custom_drone.strip()
@@ -734,6 +744,7 @@ with tab_form:
             "Unggah Foto Top Tower (JPG/JPEG) *",
             type=["jpg", "jpeg"],
             accept_multiple_files=False,
+            disabled=tahap2_frozen,
             key="uploader_top_tower",
             help="File harus berisi EXIF GPS. Ambil di atas top tower sesuai SOP.",
         )
@@ -853,7 +864,7 @@ with tab_form:
         else:
             st.warning("Peta akan muncul setelah foto Top Tower dengan GPS EXIF valid diunggah.")
 
-        submit_btn = st.button("🚀 Kirim Laporan", type="primary", use_container_width=True, key="btn_submit_report")
+        submit_btn = st.button("🚀 Kirim Laporan", type="primary", use_container_width=True, disabled=tahap2_frozen, key="btn_submit_report")
 
         if submit_btn:
             final_pilot = (st.session_state.pilot_name or "").strip()
@@ -915,7 +926,7 @@ with tab_form:
                     else:
                         st.error("Gagal mengirim laporan: " + result.get("message", "Terjadi kesalahan"))
 
-        if st.button("🔄 Buat Laporan Baru (Reset)", use_container_width=True, key="btn_reset_report"):
+        if st.button("🔄 Buat Laporan Baru (Reset)", use_container_width=True, disabled=tahap2_frozen, key="btn_reset_report"):
             st.session_state.is_phase1_completed = False
             st.session_state.is_phase2_enabled = False
             st.session_state.coords_from_top_exif = False
