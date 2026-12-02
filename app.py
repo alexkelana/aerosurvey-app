@@ -206,6 +206,9 @@ if "gps_detected" not in st.session_state:
 if "coords_from_top_exif" not in st.session_state:
     st.session_state.coords_from_top_exif = False
 
+if "coords_manual" not in st.session_state:
+    st.session_state.coords_manual = False
+
 if "top_photo_name" not in st.session_state:
     st.session_state.top_photo_name = ""
 
@@ -733,26 +736,62 @@ with tab_form:
 
         st.text_input("Nama Site (Sama dengan Tahap 1)", value=st.session_state.site, disabled=True, key="site_readonly")
 
-        st.markdown("#### **Titik Koordinat dari Foto Top Tower (EXIF)**")
-        st.info(
-            "Koordinat **wajib** diambil dari metadata GPS foto **Top Tower**. "
-            "Unggah foto yang diambil tepat di atas puncak tower (gimbal tilt-down). "
-            "Tidak ada isian manual — mencegah manipulasi lokasi."
-        )
+        st.markdown("#### **Titik Koordinat Lokasi**")
 
-        top_file = st.file_uploader(
-            "Unggah Foto Top Tower (JPG/JPEG) *",
-            type=["jpg", "jpeg"],
-            accept_multiple_files=False,
-            disabled=tahap2_frozen,
-            key="uploader_top_tower",
-            help="File harus berisi EXIF GPS. Ambil di atas top tower sesuai SOP.",
-        )
+        col_src1, col_src2 = st.columns([1, 1])
+        with col_src1:
+            st.info(
+                "Koordinat dapat diambil dari **metadata GPS Foto Top Tower** "
+                "atau **dimasukkan manual** di bawah ini. Pilih salah satu sumber."
+            )
+        with col_src2:
+            coord_source = st.radio(
+                "Sumber koordinat",
+                options=["EXIF Foto Top Tower", "Input Manual"],
+                horizontal=True,
+                key="coord_source",
+                disabled=tahap2_frozen,
+            )
+
+        # --- Pilihan A: EXIF dari Foto Top Tower ---
+        top_file = None
+        if coord_source == "EXIF Foto Top Tower":
+            top_file = st.file_uploader(
+                "Unggah Foto Top Tower (JPG/JPEG)",
+                type=["jpg", "jpeg"],
+                accept_multiple_files=False,
+                disabled=tahap2_frozen,
+                key="uploader_top_tower",
+                help="File harus berisi EXIF GPS. Ambil di atas top tower sesuai SOP.",
+            )
+
+        # --- Pilihan B: Input Manual Latitude / Longitude ---
+        manual_lat = manual_lng = ""
+        if coord_source == "Input Manual":
+            col_mlat, col_mlng = st.columns(2)
+            with col_mlat:
+                manual_lat = st.text_input(
+                    "Latitude",
+                    value=str(st.session_state.get("lat", "")),
+                    placeholder="Contoh: -6.208800",
+                    disabled=tahap2_frozen,
+                    key="input_manual_lat",
+                )
+            with col_mlng:
+                manual_lng = st.text_input(
+                    "Longitude",
+                    value=str(st.session_state.get("lng", "")),
+                    placeholder="Contoh: 106.845600",
+                    disabled=tahap2_frozen,
+                    key="input_manual_lng",
+                )
 
         coords_ok = False
         current_lat = st.session_state.get("lat")
         current_lng = st.session_state.get("lng")
+        coord_label_source = ""
 
+        # Proses EXIF
         if top_file is not None:
             file_bytes = top_file.getvalue()
             meta = extract_image_exif(file_bytes, top_file.name)
@@ -775,22 +814,27 @@ with tab_form:
                         st.session_state.lng = dlng
                         st.session_state.map_token = f"{dlat}_{dlng}"
                         st.session_state.coords_from_top_exif = True
+                        st.session_state.coords_manual = False
                         st.session_state.top_photo_name = top_file.name
                         st.session_state.top_photo_datetime = meta.get("datetime")
                         current_lat, current_lng = dlat, dlng
                         coords_ok = True
+                        coord_label_source = "EXIF"
                         st.success(
                             f"Koordinat dari **{top_file.name}**: `{new_c}`"
                             + (f" · waktu {meta.get('datetime')}" if meta.get("datetime") else "")
                         )
                     else:
                         st.session_state.coords_from_top_exif = False
+                        st.session_state.coords_manual = False
                         st.error("Nilai GPS di metadata di luar rentang valid.")
                 except (TypeError, ValueError):
                     st.session_state.coords_from_top_exif = False
+                    st.session_state.coords_manual = False
                     st.error("Gagal membaca angka koordinat dari EXIF.")
             else:
                 st.session_state.coords_from_top_exif = False
+                st.session_state.coords_manual = False
                 st.error(
                     "Foto ini **tidak memiliki GPS EXIF**. "
                     "Pastikan geotag drone aktif dan file tidak diedit hingga metadata hilang. "
@@ -798,14 +842,39 @@ with tab_form:
                 )
                 if meta.get("notes"):
                     st.caption(meta["notes"])
-        else:
-            st.session_state.coords_from_top_exif = False
-            st.caption("Belum ada foto Top Tower. Koordinat dan peta belum dapat ditentukan.")
 
-        # Peta hanya menampilkan titik dari EXIF (bukan untuk input manual)
+        # Proses input manual
+        if coord_source == "Input Manual" and manual_lat.strip() and manual_lng.strip():
+            try:
+                dlat = round(float(manual_lat), 6)
+                dlng = round(float(manual_lng), 6)
+                if -90 <= dlat <= 90 and -180 <= dlng <= 180:
+                    new_c = f"{dlat}, {dlng}"
+                    st.session_state.coords = new_c
+                    st.session_state.lat = dlat
+                    st.session_state.lng = dlng
+                    st.session_state.map_token = f"{dlat}_{dlng}"
+                    st.session_state.coords_manual = True
+                    st.session_state.coords_from_top_exif = False
+                    st.session_state.top_photo_name = ""
+                    st.session_state.top_photo_datetime = None
+                    current_lat, current_lng = dlat, dlng
+                    coords_ok = True
+                    coord_label_source = "Manual"
+                    st.success(f"Koordinat manual: `{new_c}`")
+                else:
+                    st.session_state.coords_manual = False
+                    st.session_state.coords_from_top_exif = False
+                    st.error("Nilai koordinat di luar rentang valid (-90 s.d. 90, -180 s.d. 180).")
+            except (TypeError, ValueError):
+                st.session_state.coords_manual = False
+                st.session_state.coords_from_top_exif = False
+                st.error("Masukkan angka latitude dan longitude yang valid.")
+
+        # Peta (EXIF atau Manual)
         if coords_ok and current_lat is not None and current_lng is not None:
             st.caption(
-                "📍 Peta titik dari metadata Foto Top Tower "
+                f"📍 Peta titik koordinat ({coord_label_source}) "
                 "(tampilan satelit; tidak mengubah koordinat laporan):"
             )
             m = folium.Map(
@@ -830,8 +899,8 @@ with tab_form:
             ).add_to(m)
             folium.Marker(
                 [current_lat, current_lng],
-                popup=f"Top Tower EXIF: {st.session_state.site}",
-                tooltip="Koordinat dari Foto Top Tower",
+                popup=f"{coord_label_source}: {st.session_state.site}",
+                tooltip=f"Koordinat {coord_label_source}",
                 icon=folium.Icon(color="red", icon="camera", prefix="fa"),
             ).add_to(m)
             folium.CircleMarker(
@@ -844,7 +913,7 @@ with tab_form:
             ).add_to(m)
             folium.LayerControl(collapsed=False).add_to(m)
 
-            map_key = f"top_exif_map_{st.session_state.get('map_token', 'init')}"
+            map_key = f"coord_map_{st.session_state.get('map_token', 'init')}"
             map_height = 420  # proporsional untuk view satelit
             try:
                 # returned_objects=[] mengurangi interaksi klik mengubah state
@@ -858,11 +927,11 @@ with tab_form:
             except TypeError:
                 st_folium(m, height=map_height, use_container_width=True, key=map_key)
             st.markdown(
-                f"**Koordinat terkunci (EXIF):** `{st.session_state.coords}` "
-                f"· file: `{st.session_state.get('top_photo_name', '-')}`"
+                f"**Koordinat ({coord_label_source}):** `{st.session_state.coords}`"
+                + (f" · file: `{st.session_state.get('top_photo_name', '-')}`" if coord_label_source == "EXIF" else "")
             )
         else:
-            st.warning("Peta akan muncul setelah foto Top Tower dengan GPS EXIF valid diunggah.")
+            st.warning("Masukkan atau unggah koordinat yang valid untuk menampilkan peta.")
 
         submit_btn = st.button("🚀 Kirim Laporan", type="primary", use_container_width=True, disabled=tahap2_frozen, key="btn_submit_report")
 
@@ -870,9 +939,10 @@ with tab_form:
             final_pilot = (st.session_state.pilot_name or "").strip()
             if not final_pilot:
                 st.error("Nama Pilot wajib diisi.")
-            elif not st.session_state.get("coords_from_top_exif"):
+            elif not (st.session_state.get("coords_from_top_exif") or st.session_state.get("coords_manual")):
                 st.error(
-                    "Koordinat belum valid. Unggah **Foto Top Tower** yang memiliki metadata GPS EXIF."
+                    "Koordinat belum valid. Unggah **Foto Top Tower** dengan GPS EXIF "
+                    "atau masukkan latitude/longitude manual."
                 )
             else:
                 final_drone = (
