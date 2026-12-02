@@ -168,7 +168,7 @@ if "is_phase1_completed" not in st.session_state:
     st.session_state.is_phase1_completed = False
 
 if "is_phase2_enabled" not in st.session_state:
-    st.session_state.is_phase2_enabled = False
+    st.session_state.is_phase2_enabled = True
 
 if "site" not in st.session_state:
     st.session_state.site = ""
