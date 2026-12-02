@@ -739,11 +739,6 @@ with tab_form:
         st.text_input("Nama Site (Sama dengan Tahap 1)", value=st.session_state.site, disabled=True, key="site_readonly")
 
         st.markdown("#### **Titik Koordinat Lokasi**")
-        st.info(
-            "Prioritas 1: koordinat diambil dari **metadata GPS Foto Top Tower** "
-            "yang diunggah. Input koordinat manual hanya akan ditampilkan jika "
-            "foto yang diunggah tidak mengandung metadata lokasi."
-        )
 
         top_file = st.file_uploader(
             "Unggah Foto Top Tower (JPG/JPEG) *",
