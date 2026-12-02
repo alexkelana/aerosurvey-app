@@ -402,8 +402,9 @@ def render_exif_inspector():
     """UI: built-in EXIF / GPS inspector for field photos."""
     st.markdown("### **Cek Metadata EXIF (Built-in Inspector)**")
     st.caption(
-        "Pilih foto JPG/JPEG dari drone atau HP sebelum diunggah ke Google Drive. "
-        "Video biasanya tidak berisi EXIF yang sama — cek foto secara terpisah."
+        "Langkah: Pilih satu atau beberapa foto JPG/JPEG dari drone atau HP. "
+        "Periksa metadata EXIF (GPS, ketinggian, waktu) sebelum mengunggah ke Google Drive. "
+        "Video umumnya tidak memiliki EXIF yang sama, periksa foto secara terpisah."
     )
     files = st.file_uploader(
         "Pilih satu atau beberapa foto (JPG/JPEG)",
@@ -647,7 +648,7 @@ with tab_form:
                     st.session_state.created_folder_url = res.get("folderUrl", "")
                     msg = res.get("message", "Folder upload berhasil dibuat!")
                     if res.get("editorGranted") is False:
-                        st.warning(msg + " (Catatan: izin editor mungkin gagal karena kebijakan domain.)")
+                        st.warning(msg + " Pastikan akun pilot memiliki izin akses ke folder Google Drive.")
                     else:
                         st.success(msg)
                 else:
@@ -666,16 +667,14 @@ with tab_form:
 
         st.markdown("""
         <div class="exif-card">
-            <h4 style="margin:0 0 6px 0; color:#1d4ed8;">🛑 Aturan Wajib: Verifikasi Metadata EXIF (GPS & Ketinggian)</h4>
+            <h4 style="margin:0 0 6px 0; color:#1d4ed8;">📋 Instruksi: Verifikasi Metadata EXIF Sebelum Upload</h4>
             <p style="margin:0 0 8px 0; font-size:0.87rem; line-height:1.45;">
-                Sebelum mengunggah berkas ke Google Drive, Pilot <strong>wajib memastikan metadata EXIF (Koordinat GPS, Ketinggian/Altitude, Tanggal & Jam)</strong> tertanam pada seluruh foto (7 foto) & video (1 video). Berkas tanpa metadata geotag akan <strong>ditolak oleh QC Studio</strong>.
+                Ikuti langkah berikut sebelum mengunggah berkas ke Google Drive:<br>
+                1. <strong>Pastikan semua foto (7 file) dan video (1 file) memiliki metadata EXIF</strong> (Koordinat GPS, Ketinggian/Altitude, Tanggal & Jam).<br>
+                2. Gunakan inspector EXIF di atas untuk memeriksa setiap foto sebelum diunggah.<br>
+                3. Berkas tanpa metadata geotag akan <strong>ditolak oleh QC Studio</strong>.<br>
+                4. Jika metadata hilang, perbaiki geotag di lapangan sebelum mengunggah ulang.
             </p>
-            <div style="background:#ffffff; border:1px solid #bfdbfe; border-radius:6px; padding:8px 12px; font-size:0.82rem;">
-                <strong>🛠️ Alat Cek Metadata Gratis (Rekomendasi):</strong><br>
-                • <a href="https://play.google.com/store/apps/details?id=net.xnano.android.photoexifeditor" target="_blank">📱 Android: Photo EXIF Editor ↗</a> |
-                • <a href="https://apps.apple.com/app/exif-metadata/id1455197364" target="_blank">🍏 iOS: Exif Metadata ↗</a> |
-                • <a href="https://exiftool.org/" target="_blank">💻 Desktop: ExifTool ↗</a>
-            </div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -1184,7 +1183,7 @@ with tab_settings:
         else:
             st.info("Belum ada data laporan survey yang tersimpan di sesi ini.")
     else:
-        st.caption("Fitur konfigurasi backend dan rekap hanya tersedia setelah masuk Mode Administrator.")
+        st.caption("Langkah: Masuk ke Mode Administrator (masukkan PIN) untuk mengakses fitur konfigurasi backend dan rekapitulasi survey.")
 
 # ------------------------------------------------------------------------------
 # TAB 3: BANTUAN & DOKUMEN
@@ -1234,11 +1233,11 @@ with tab_help:
                 """,
                 unsafe_allow_html=True,
             )
-            st.caption("Jika iframe diblokir Chrome, gunakan tombol buka di Google Drive atau unduh di bawah.")
+            st.caption("Langkah: Jika preview SOP tidak muncul, klik tombol 'Buka SOP di Google Drive' atau unduh PDF di bawah.")
     else:
         st.caption(
-            "Link SOP Google Drive belum diatur. "
-            "Admin dapat mengisinya di tab **Pengaturan** (setelah PIN)."
+            "Langkah: Admin dapat mengatur link SOP di tab **Pengaturan** (setelah memasukkan PIN). "
+            "Setelah diatur, link SOP akan muncul di sini."
         )
 
     pdf_path = os.path.join(os.path.dirname(__file__), "SOP_Pelaporan_Survey_Aerial.pdf")
